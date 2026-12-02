@@ -13,6 +13,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Export observatory snapshots
+        run: python3 moon88/publish_observatory.py site
       - run: python3 moon88/publish_radar.py site
       - uses: actions/upload-artifact@v4
         with:
