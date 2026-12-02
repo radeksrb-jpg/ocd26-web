@@ -2,6 +2,8 @@ name: Publish O.C.D.26
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,6 +12,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.OCD26_RADAR_PUBLISH == 'true')
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,6 +25,9 @@ jobs:
           test -s site/index.html
           test -s site/cs/index.html
           test -s site/en/index.html
+      - name: Collect World Radar snapshots
+        if: vars.OCD26_RADAR_PUBLISH == 'true'
+        run: python3 moon88/publish_radar.py site
       - name: Publish site to gh-pages branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -28,5 +35,9 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -f site/cs/data/world-radar.json ]; then
+            git add site/cs/data/*.json site/en/data/*.json
+            git commit -m 'Build World Radar snapshots'
+          fi
           git subtree split --prefix=site -b deploy-pages
           git push --force origin deploy-pages:gh-pages

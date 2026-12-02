@@ -1,0 +1,21 @@
+name: Test World Radar
+on:
+  push:
+    branches: [repair/data-infrastructure]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 moon88/publish_radar.py site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: world-radar-preview
+          path: site
+          if-no-files-found: error
